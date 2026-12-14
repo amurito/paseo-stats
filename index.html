@@ -92,6 +92,34 @@
   .moods .chip{padding:10px 6px;font-size:14px;text-align:center}
   .share{background:#25D366;color:#073B22;margin-bottom:10px}
   .del{display:block;margin:18px auto 0;color:#B3261E;font-weight:700;font-size:14px;padding:8px}
+  /* Historial */
+  .stats-btn{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--card);border:1px solid var(--line);
+    border-radius:18px;padding:15px 16px;font-weight:800;font-size:17px;margin:-14px 0 26px}
+  .stats-btn span{color:var(--muted);font-weight:700;font-size:15px}
+  .back{font-weight:800;font-size:16px;padding:6px 0;margin-bottom:6px;color:var(--muted)}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:12px}
+  .seg button{padding:10px;border-radius:10px;font-weight:700;font-size:15px;color:var(--muted)}
+  .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(31,26,20,.12)}
+  .totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .totals div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+  .totals b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .totals span{font-size:12px;color:var(--muted);font-weight:600}
+  .cc{position:relative;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 14px 8px;margin-bottom:12px}
+  .cc h3{margin:0;font-size:17px;font-weight:800;letter-spacing:-.01em}
+  .cc .sub{margin:2px 0 8px;font-size:13px;color:var(--muted);font-weight:500}
+  .chart{position:relative}
+  .chart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+  .chart .bar{transition:opacity .12s}
+  .chart.hl .bar{opacity:.35}.chart.hl .bar.on{opacity:1}
+  .chart .none{padding:26px 0 30px;text-align:center;color:var(--muted);font-size:14px}
+  .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;padding:6px 9px;
+    border-radius:9px;white-space:nowrap;transform:translate(-50%,calc(-100% - 8px));z-index:2}
+  .records{list-style:none;margin:4px 0 6px;padding:0}
+  .records button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line);text-align:left;font-size:15px}
+  .records li:first-child button{border-top:0}
+  .records small{display:block;color:var(--muted);font-size:13px}
+  .records b{font-weight:800;white-space:nowrap;font-size:17px}
+  .hist .mh{font-size:14px;font-weight:800;color:var(--muted);padding:10px 2px 0}
   .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);
     padding:12px 18px;border-radius:14px;font-weight:700;font-size:15px;max-width:90vw;text-align:center;z-index:9}
 </style>
@@ -112,8 +140,26 @@
       <div><b id="wkKm">0</b><span>km esta semana</span></div>
       <div><b id="wkPoop">0</b><span>💩 esta semana</span></div>
     </div>
+    <button class="stats-btn" id="statsBtn">📊 Historial y gráficos <span>Ver →</span></button>
     <h2>Últimos paseos</h2>
     <ul class="hist" id="histList"></ul>
+  </section>
+
+  <!-- HISTORIAL Y GRÁFICOS -->
+  <section id="stats" hidden>
+    <button class="back" id="statsBack">← Volver</button>
+    <h1 class="sum-title">Historial</h1>
+    <div class="seg" id="rangeSeg">
+      <button data-r="7">7 días</button><button data-r="30">30 días</button><button data-r="all">Todo</button>
+    </div>
+    <div class="totals" id="totals"></div>
+    <div class="cc"><h3 id="kmTitle">Kilómetros por día</h3><p class="sub" id="kmSub"></p><div class="chart" id="chKm"></div></div>
+    <div class="cc"><h3 id="poopTitle">💩 Cacas por día</h3><p class="sub" id="poopSub"></p><div class="chart" id="chPoop"></div></div>
+    <div class="cc"><h3 id="peeTitle">💧 Pis por día</h3><p class="sub" id="peeSub"></p><div class="chart" id="chPee"></div></div>
+    <div class="cc"><h3>🕐 ¿A qué hora salen?</h3><p class="sub" id="hourSub"></p><div class="chart" id="chHour"></div></div>
+    <div class="cc"><h3>🏆 Récords</h3><ul class="records" id="records"></ul></div>
+    <h2 style="margin-top:22px">Todos los paseos</h2>
+    <ul class="hist" id="allHist"></ul>
   </section>
 
   <!-- PASEO EN CURSO -->
@@ -194,7 +240,7 @@ function counts(events){const c={poop:0,pee:0,friend:0};events.forEach(e=>c[e.ty
 const dogName = () => ($('#dogName').value.trim() || 'Mi perro');
 const saveWalk = () => walk && localStorage.setItem(LS_WALK, JSON.stringify(walk));
 const saveHist = () => localStorage.setItem(LS_HIST, JSON.stringify(hist));
-function show(name){for(const id of ['home','walk','summary'])$('#'+id).hidden=id!==name;window.scrollTo(0,0)}
+function show(name){for(const id of ['home','walk','summary','stats'])$('#'+id).hidden=id!==name;window.scrollTo(0,0)}
 
 /* ---------- inicio ---------- */
 function renderHome(){
@@ -205,15 +251,149 @@ function renderHome(){
   $('#wkPoop').textContent=wk.reduce((a,r)=>a+r.counts.poop,0);
   const ul=$('#histList');ul.innerHTML='';
   if(!hist.length){ul.innerHTML='<li class="empty">Todavía no hay paseos. ¡A la calle! 🦮</li>';return}
-  hist.slice(0,20).forEach(r=>{
+  hist.slice(0,5).forEach(r=>ul.appendChild(histItem(r,'home')));
+}
+function histItem(r,from){
+  const li=document.createElement('li'),b=document.createElement('button');
+  b.innerHTML=`<div><div class="d">${cap(shortFmt.format(r.start))} · ${timeFmt.format(r.start)}</div>
+    <div class="s">${escapeHtml(r.dog)} · ${fmtDur(r.durationMs)} · ${fmtKm(r.distance)} km</div></div>
+    <div class="e">💩${r.counts.poop} 💧${r.counts.pee}</div>`;
+  b.onclick=()=>openSummary(r,false,from);
+  li.appendChild(b);return li;
+}
+
+/* ---------- historial y gráficos ---------- */
+let range='30';
+const CH={km:'#FF5A1F',poop:'#8A4A14',pee:'#BA8A00',hour:'#1F4D3A'};   // validados contra el fondo #FFFDF8
+const DAY=86400000;
+const sod=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
+const addDays=(t,n)=>{const d=new Date(t);d.setDate(d.getDate()+n);return d.getTime()};
+const wdFmt=new Intl.DateTimeFormat('es-AR',{weekday:'short'});
+const dmFmt=new Intl.DateTimeFormat('es-AR',{day:'numeric',month:'numeric'});
+const monFmt=new Intl.DateTimeFormat('es-AR',{month:'long',year:'numeric'});
+const num=(v,d=1)=>String(+v.toFixed(d));
+function fmtHours(ms){const m=Math.round(ms/60000);return m<60?`${m} min`:`${num(m/60)} h`}
+
+$('#statsBtn').onclick=()=>{renderStats();show('stats')};
+$('#statsBack').onclick=()=>{renderHome();show('home')};
+$('#rangeSeg').addEventListener('click',e=>{const r=e.target.dataset.r;if(r){range=r;renderStats()}});
+
+function buildBuckets(){
+  const today=sod(Date.now());
+  if(range!=='all'){
+    const n=+range,list=[];
+    for(let i=n-1;i>=0;i--){const from=addDays(today,-i);list.push({from,to:addDays(from,1)})}
+    list.forEach((b,i)=>{b.tick=n===7?wdFmt.format(b.from).replace('.',''):((n-1-i)%5===0?String(new Date(b.from).getDate()):'');
+      b.name=cap(shortFmt.format(b.from))});
+    return {unit:'día',list,days:n};
+  }
+  const monday=addDays(today,-((new Date(today).getDay()+6)%7));
+  const first=hist.length?sod(Math.min(...hist.map(r=>r.start))):today;
+  const weeks=Math.min(52,Math.max(8,Math.ceil((monday-first)/(7*DAY))+1)),list=[],step=Math.ceil(weeks/6);
+  for(let i=weeks-1;i>=0;i--){const from=addDays(monday,-7*i);list.push({from,to:addDays(from,7)})}
+  list.forEach((b,i)=>{b.tick=(weeks-1-i)%step===0?dmFmt.format(b.from):'';b.name='Semana del '+dmFmt.format(b.from)});
+  return {unit:'semana',list,days:Math.max(1,Math.round((today+DAY-first)/DAY))};
+}
+
+function renderStats(){
+  document.querySelectorAll('#rangeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.r===range));
+  const {unit,list,days}=buildBuckets(),from=list[0].from;
+  const walks=hist.filter(r=>r.start>=from);
+  list.forEach(b=>{const w=walks.filter(r=>r.start>=b.from&&r.start<b.to);
+    b.km=w.reduce((a,r)=>a+r.distance,0)/1000;b.poop=w.reduce((a,r)=>a+r.counts.poop,0);b.pee=w.reduce((a,r)=>a+r.counts.pee,0);b.n=w.length});
+  const sum=k=>walks.reduce((a,r)=>a+(k==='distance'?r.distance:k==='durationMs'?r.durationMs:r.counts[k]),0);
+  const km=sum('distance')/1000,poop=sum('poop'),pee=sum('pee');
+  $('#totals').innerHTML=[[walks.length,'paseos'],[num(km),'km'],[fmtHours(sum('durationMs')),'caminando'],
+    [poop,'💩 cacas'],[pee,'💧 pis'],[sum('friend'),'🐶 amigos']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+
+  const per='por '+unit;
+  $('#kmTitle').textContent='Kilómetros '+per;
+  $('#poopTitle').textContent='💩 Cacas '+per;
+  $('#peeTitle').textContent='💧 Pis '+per;
+  $('#kmSub').textContent=walks.length?`${num(km/walks.length,2)} km por paseo en promedio`:'';
+  $('#poopSub').textContent=walks.length?`${num(poop/days)} por día en promedio`:'';
+  $('#peeSub').textContent=walks.length?`${num(pee/days)} por día en promedio`:'';
+  barChart($('#chKm'),list.map(b=>({tick:b.tick,value:b.km,tip:`${b.name} · ${num(b.km,2)} km`})),{color:CH.km,aria:'Kilómetros '+per});
+  barChart($('#chPoop'),list.map(b=>({tick:b.tick,value:b.poop,tip:`${b.name} · ${b.poop} 💩`})),{color:CH.poop,int:true,aria:'Cacas '+per});
+  barChart($('#chPee'),list.map(b=>({tick:b.tick,value:b.pee,tip:`${b.name} · ${b.pee} 💧`})),{color:CH.pee,int:true,aria:'Pis '+per});
+
+  const hours=Array.from({length:24},(_,h)=>walks.filter(r=>new Date(r.start).getHours()===h).length);
+  const best=hours.indexOf(Math.max(...hours));
+  $('#hourSub').textContent=walks.length?`La hora favorita: ${best} a ${best+1} h`:'';
+  barChart($('#chHour'),hours.map((v,h)=>({tick:h%6===0?`${h} h`:'',value:v,tip:`${h} a ${h+1} h · ${v} paseo${v===1?'':'s'}`})),{color:CH.hour,int:true,aria:'Paseos por hora'});
+
+  renderRecords();
+  const ul=$('#allHist');ul.innerHTML='';
+  if(!hist.length){ul.innerHTML='<li class="empty">Todavía no hay paseos.</li>';return}
+  let lastM='';
+  hist.forEach(r=>{const m=cap(monFmt.format(r.start));
+    if(m!==lastM){lastM=m;const h=document.createElement('li');h.className='mh';h.textContent=m;ul.appendChild(h)}
+    ul.appendChild(histItem(r,'stats'))});
+}
+
+function renderRecords(){
+  const ul=$('#records');ul.innerHTML='';
+  if(!hist.length){ul.innerHTML='<li class="empty">Los récords aparecen después del primer paseo.</li>';return}
+  const top=f=>hist.reduce((a,r)=>f(r)>f(a)?r:a,hist[0]);
+  const rows=[];
+  const far=top(r=>r.distance),long=top(r=>r.durationMs),pp=top(r=>r.counts.poop),fr=top(r=>r.counts.friend);
+  rows.push(['📍 Paseo más largo',`${fmtKm(far.distance)} km`,far]);
+  rows.push(['⏱ Más tiempo afuera',fmtDur(long.durationMs),long]);
+  if(pp.counts.poop>0)rows.push(['💩 Más cacas en un paseo',pp.counts.poop,pp]);
+  if(fr.counts.friend>0)rows.push(['🐶 Más amigos en un paseo',fr.counts.friend,fr]);
+  // rachas de días seguidos con al menos un paseo
+  const days=[...new Set(hist.map(r=>sod(r.start)))].sort((a,b)=>a-b);
+  let bestS=1,run=1;for(let i=1;i<days.length;i++){run=days[i]===addDays(days[i-1],1)?run+1:1;bestS=Math.max(bestS,run)}
+  const set=new Set(days);let d=sod(Date.now());if(!set.has(d))d=addDays(d,-1);
+  let curS=0;while(set.has(d)){curS++;d=addDays(d,-1)}
+  rows.push(['🔥 Racha actual',`${curS} día${curS===1?'':'s'}`,null]);
+  rows.push(['🏅 Mejor racha',`${bestS} día${bestS===1?'':'s'}`,null]);
+  rows.forEach(([label,val,r])=>{
     const li=document.createElement('li'),b=document.createElement('button');
-    b.innerHTML=`<div><div class="d">${cap(shortFmt.format(r.start))} · ${timeFmt.format(r.start)}</div>
-      <div class="s">${escapeHtml(r.dog)} · ${fmtDur(r.durationMs)} · ${fmtKm(r.distance)} km</div></div>
-      <div class="e">💩${r.counts.poop} 💧${r.counts.pee}</div>`;
-    b.onclick=()=>openSummary(r,false);
+    b.innerHTML=`<div>${label}${r?`<small>${cap(shortFmt.format(r.start))} · ${escapeHtml(r.dog)}</small>`:''}</div><b>${val}</b>`;
+    if(r)b.onclick=()=>openSummary(r,false,'stats');else b.style.cursor='default';
     li.appendChild(b);ul.appendChild(li);
   });
 }
+
+/* gráfico de barras en SVG, con tooltip al tocar o pasar el mouse */
+function barChart(el,data,o){
+  el.classList.remove('hl');
+  const m=Math.max(...data.map(d=>d.value));
+  if(!(m>0)){el.innerHTML='<div class="none">Sin datos en este período</div>';return}
+  const W=320,H=150,L=30,R=4,T=8,B=22,pw=W-L-R,ph=H-T-B,y0=T+ph;
+  const nice=v=>{const p=10**Math.floor(Math.log10(v)),n=v/p;return(n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p};
+  const max=o.int?Math.max(2,Math.ceil(m/2)*2):nice(m);
+  const n=data.length,slot=pw/n,bw=Math.max(2,Math.min(slot-2,26));
+  const lbl=v=>o.int?v:String(+v.toFixed(2));
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria}">`;
+  for(const t of [max/2,max]){const y=y0-t/max*ph;
+    s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="${C.line}" stroke-width="1"/>`+
+       `<text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="${C.muted}">${lbl(t)}</text>`}
+  s+=`<text x="${L-6}" y="${y0+4}" text-anchor="end" font-size="11" fill="${C.muted}">0</text>`;
+  data.forEach((d,i)=>{
+    const x=L+i*slot+(slot-bw)/2,h=d.value/max*ph,y=y0-h,r=Math.min(4,bw/2,h);
+    if(d.value>0)s+=`<path class="bar" data-i="${i}" fill="${o.color}" d="M${x},${y0}V${y+r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y+r}V${y0}Z"/>`;
+    if(d.tick)s+=`<text x="${L+i*slot+slot/2}" y="${H-5}" text-anchor="middle" font-size="11" fill="${C.muted}">${d.tick}</text>`;
+  });
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y0}" y2="${y0}" stroke="#CFC3AE" stroke-width="1"/>`;
+  data.forEach((d,i)=>{s+=`<rect class="hit" data-i="${i}" x="${L+i*slot}" y="${T}" width="${slot}" height="${ph+B}" fill="transparent"/>`});
+  el.innerHTML=s+'</svg><div class="tip" hidden></div>';
+  const svg=el.querySelector('svg'),tip=el.querySelector('.tip');
+  const hide=()=>{tip.hidden=true;el.classList.remove('hl');el.querySelectorAll('.bar.on').forEach(b=>b.classList.remove('on'))};
+  const showTip=e=>{
+    const i=e.target.dataset?.i;if(i==null)return hide();
+    const d=data[i],k=el.clientWidth/W;
+    hide();el.classList.add('hl');el.querySelector(`.bar[data-i="${i}"]`)?.classList.add('on');
+    tip.textContent=d.tip;tip.hidden=false;
+    const cx=(L+i*slot+slot/2)*k,cy=(y0-d.value/max*ph)*k;
+    tip.style.left=Math.min(Math.max(cx,tip.offsetWidth/2),el.clientWidth-tip.offsetWidth/2)+'px';tip.style.top=cy+'px';
+  };
+  svg.addEventListener('pointermove',showTip);svg.addEventListener('pointerdown',showTip);
+  svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});
+  el._hide=hide;
+}
+document.addEventListener('pointerdown',e=>document.querySelectorAll('.chart').forEach(c=>{if(c._hide&&!c.contains(e.target))c._hide()}));
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $('#dogName').addEventListener('input',e=>localStorage.setItem(LS_DOG,e.target.value));
 
@@ -425,8 +605,9 @@ async function drawCard(){
 }
 
 /* ---------- resumen ---------- */
-function openSummary(rec,fresh){
-  cur=rec;photo=null;$('#removePhoto').hidden=true;
+let sumFrom='home';
+function openSummary(rec,fresh,from='home'){
+  cur=rec;sumFrom=from;photo=null;$('#removePhoto').hidden=true;
   $('#sumTitle').textContent=fresh?'¡Paseo terminado! 🎉':`Paseo del ${shortFmt.format(rec.start)}`;
   renderMoods();show('summary');drawCard();
 }
@@ -453,9 +634,10 @@ $('#shareBtn').onclick=async()=>{
   }else{download(blob);toast('Guardé la imagen: adjuntala en WhatsApp 📎',3500)}
 };
 $('#saveBtn').onclick=async()=>{download(await cardBlob());toast('Imagen guardada ✅')};
-$('#doneBtn').onclick=()=>{renderHome();show('home')};
+function backFromSummary(){if(sumFrom==='stats'){renderStats();show('stats')}else{renderHome();show('home')}}
+$('#doneBtn').onclick=backFromSummary;
 $('#deleteBtn').onclick=e=>twoTap(e.currentTarget,'¿Seguro? Tocá otra vez para borrar',()=>{
-  hist=hist.filter(r=>r.id!==cur.id);saveHist();renderHome();show('home');toast('Paseo eliminado');
+  hist=hist.filter(r=>r.id!==cur.id);saveHist();backFromSummary();toast('Paseo eliminado');
 });
 
 /* ---------- GPS simulado (?demo) para probar en la compu ---------- */

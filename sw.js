@@ -1,4 +1,4 @@
-const CACHE = 'paseostats-v1';
+const CACHE = 'paseostats-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
