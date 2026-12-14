@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6EFE3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>PaseoStats</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F6EFE3; --ink:#1F1A14; --muted:#7A6F60; --card:#FFFDF8; --line:#E6DCCB;
+    --accent:#FF5A1F; --green:#1F4D3A; --poop:#8A5A2E; --pee:#F2C230; --friend:#3B7DD8;
+    --font:"Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font)}
+  body{min-height:100dvh}
+  main{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  .brand{font-weight:800;font-size:20px;letter-spacing:-.02em;margin:4px 0 18px}
+  .brand span{color:var(--accent)}
+
+  /* Home */
+  .hero{background:var(--green);color:var(--bg);border-radius:28px;padding:22px 20px 20px}
+  .hero label{display:block;font-size:14px;font-weight:700;opacity:.75;letter-spacing:.06em;text-transform:uppercase}
+  .hero input{width:100%;margin:6px 0 20px;background:transparent;border:0;border-bottom:2px solid rgba(246,239,227,.35);
+    color:var(--bg);font:800 34px/1.1 var(--font);letter-spacing:-.02em;padding:4px 0 8px;outline:none;border-radius:0}
+  .hero input::placeholder{color:rgba(246,239,227,.35)}
+  .hero input:focus{border-bottom-color:var(--accent)}
+  .big-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:20px;border-radius:20px;
+    background:var(--accent);color:#fff;font-weight:800;font-size:21px;letter-spacing:-.01em;transition:transform .1s}
+  .big-btn:active{transform:scale(.98)}
+  .week{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 26px}
+  .week div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+  .week b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em}
+  .week span{font-size:13px;color:var(--muted);font-weight:500}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px;font-weight:700}
+  .hist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .hist button{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 15px}
+  .hist .d{font-weight:700;font-size:16px}
+  .hist .s{font-size:14px;color:var(--muted);margin-top:2px}
+  .hist .e{font-size:15px;white-space:nowrap}
+  .empty{color:var(--muted);font-size:15px;padding:14px 2px}
+
+  /* Walk */
+  .walk-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .gps{font-size:13px;font-weight:700;padding:6px 11px;border-radius:99px;background:var(--line)}
+  .gps::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--muted);vertical-align:1px}
+  .gps.good::before{background:#2BA84A}.gps.ok::before{background:var(--pee)}.gps.bad::before{background:#D93B2B}
+  #walkDog{font-weight:800;font-size:18px}
+  .timer{font-size:84px;font-weight:800;letter-spacing:-.04em;text-align:center;font-variant-numeric:tabular-nums;line-height:1;margin:18px 0 4px}
+  .paused-tag{text-align:center;color:var(--accent);font-weight:800;letter-spacing:.1em;font-size:13px;height:18px}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 12px}
+  .metrics div{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px}
+  .metrics b{font-size:32px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .metrics span{display:block;font-size:13px;color:var(--muted);font-weight:500}
+  #liveMap{width:100%;aspect-ratio:2/1;border-radius:20px;display:block;background:var(--green)}
+  .counters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 6px}
+  .counter{position:relative;border-radius:24px;padding:16px 12px 14px;display:flex;flex-direction:column;align-items:center;gap:2px;
+    transition:transform .08s;user-select:none}
+  .counter:active{transform:scale(.96)}
+  .counter .emoji{font-size:44px;line-height:1.1}
+  .counter .count{font-size:40px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .counter .lbl{font-size:14px;font-weight:700;opacity:.85}
+  .counter.poop{background:var(--poop);color:var(--bg)}
+  .counter.pee{background:var(--pee);color:var(--ink)}
+  .counter.friend{grid-column:span 2;flex-direction:row;justify-content:center;gap:14px;background:var(--friend);color:#fff;padding:12px}
+  .counter.friend .emoji{font-size:32px}.counter.friend .count{font-size:32px}
+  .counter.pop{animation:pop .3s}
+  @keyframes pop{40%{transform:scale(1.06)}}
+  .undo{display:block;margin:4px auto 10px;color:var(--muted);font-size:14px;font-weight:700;padding:8px 12px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{padding:17px;border-radius:18px;font-weight:800;font-size:18px;border:2px solid var(--ink);text-align:center}
+  .btn.dark{background:var(--ink);color:var(--bg)}
+  .btn.armed{background:var(--accent);border-color:var(--accent);color:#fff}
+  .hint{font-size:13px;color:var(--muted);text-align:center;margin:12px 6px 0;line-height:1.4}
+
+  /* Summary */
+  .sum-title{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:0 0 14px}
+  #card{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 10px 30px rgba(31,26,20,.18)}
+  .tools{display:flex;gap:8px;margin:14px 0 10px;flex-wrap:wrap}
+  .chip{padding:10px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:15px;cursor:pointer}
+  .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .moods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+  .moods .chip{padding:10px 6px;font-size:14px;text-align:center}
+  .share{background:#25D366;color:#073B22;margin-bottom:10px}
+  .del{display:block;margin:18px auto 0;color:#B3261E;font-weight:700;font-size:14px;padding:8px}
+  .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);
+    padding:12px 18px;border-radius:14px;font-weight:700;font-size:15px;max-width:90vw;text-align:center;z-index:9}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- INICIO -->
+  <section id="home">
+    <div class="brand">🐾 Paseo<span>Stats</span></div>
+    <div class="hero">
+      <label for="dogName">¿Quién sale a pasear?</label>
+      <input id="dogName" placeholder="Nombre del perro" maxlength="18" autocomplete="off">
+      <button id="startBtn" class="big-btn">Salir a pasear <span aria-hidden="true">→</span></button>
+    </div>
+    <div class="week">
+      <div><b id="wkWalks">0</b><span>paseos esta semana</span></div>
+      <div><b id="wkKm">0</b><span>km esta semana</span></div>
+      <div><b id="wkPoop">0</b><span>💩 esta semana</span></div>
+    </div>
+    <h2>Últimos paseos</h2>
+    <ul class="hist" id="histList"></ul>
+  </section>
+
+  <!-- PASEO EN CURSO -->
+  <section id="walk" hidden>
+    <div class="walk-top">
+      <span class="gps" id="gpsStatus">Buscando GPS…</span>
+      <span id="walkDog"></span>
+    </div>
+    <div class="timer" id="timer">00:00</div>
+    <div class="paused-tag" id="pausedTag"></div>
+    <div class="metrics">
+      <div><b id="dist">0.00</b><span>km</span></div>
+      <div><b id="pace">—</b><span>min/km</span></div>
+    </div>
+    <canvas id="liveMap" width="880" height="440"></canvas>
+    <div class="counters">
+      <button class="counter poop" data-type="poop"><span class="emoji">💩</span><span class="count" id="c-poop">0</span><span class="lbl">Caca</span></button>
+      <button class="counter pee" data-type="pee"><span class="emoji">💧</span><span class="count" id="c-pee">0</span><span class="lbl">Pis</span></button>
+      <button class="counter friend" data-type="friend"><span class="emoji">🐶</span><span class="count" id="c-friend">0</span><span class="lbl">Amigos saludados</span></button>
+    </div>
+    <button class="undo" id="undoBtn" hidden></button>
+    <div class="row">
+      <button class="btn" id="pauseBtn">Pausar</button>
+      <button class="btn dark" id="finishBtn">Terminar</button>
+    </div>
+    <p class="hint" id="wakeHint"></p>
+  </section>
+
+  <!-- RESUMEN -->
+  <section id="summary" hidden>
+    <h1 class="sum-title" id="sumTitle">¡Paseo terminado! 🎉</h1>
+    <canvas id="card" width="1080" height="1350"></canvas>
+    <div class="tools">
+      <label class="chip">📷 Agregar foto<input type="file" accept="image/*" id="photoInput" hidden></label>
+      <button class="chip" id="removePhoto" hidden>Quitar foto</button>
+    </div>
+    <div class="moods" id="moods"></div>
+    <button class="big-btn share" id="shareBtn">Compartir por WhatsApp</button>
+    <div class="row">
+      <button class="btn" id="saveBtn">Guardar</button>
+      <button class="btn dark" id="doneBtn">Listo</button>
+    </div>
+    <button class="del" id="deleteBtn">Eliminar este paseo</button>
+  </section>
+
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const LS_WALK = 'ps_current', LS_HIST = 'ps_history', LS_DOG = 'ps_dog';
+const C = {bg:'#F6EFE3',ink:'#1F1A14',muted:'#7A6F60',card:'#FFFDF8',line:'#E6DCCB',accent:'#FF5A1F',green:'#1F4D3A',poop:'#8A5A2E',pee:'#F2C230',friend:'#3B7DD8'};
+const TYPES = {poop:'💩', pee:'💧', friend:'🐶'};
+const MOODS = {chill:['😴','Paseo tranqui'], good:['🙂','Buen paseo'], epic:['🤩','¡Paseazo!']};
+const DEMO = new URLSearchParams(location.search).has('demo');
+const geo = DEMO ? fakeGeo() : navigator.geolocation;
+
+let walk = null, hist = [], watchId = null, lastFix = null, wakeLock = null, tickId = null;
+let cur = null, photo = null;
+
+/* ---------- utilidades ---------- */
+const pad = n => String(n).padStart(2,'0');
+function fmtDur(ms){const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return h?`${h}:${pad(m)}:${pad(ss)}`:`${pad(m)}:${pad(ss)}`}
+const fmtKm = m => (m/1000).toFixed(2);
+function fmtPace(ms,m){if(m<50)return '—';const t=Math.round(ms/m);if(t>5999)return '—';return `${Math.floor(t/60)}:${pad(t%60)}`}
+function hav(a,b,c,d){const R=6371000,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+const dayFmt = new Intl.DateTimeFormat('es-AR',{weekday:'long',day:'numeric',month:'long'});
+const shortFmt = new Intl.DateTimeFormat('es-AR',{weekday:'short',day:'numeric',month:'short'});
+const timeFmt = new Intl.DateTimeFormat('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+function toast(msg,ms=2600){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.id);toast.id=setTimeout(()=>t.hidden=true,ms)}
+function twoTap(btn,label,fn){
+  if(btn.dataset.armed){delete btn.dataset.armed;btn.classList.remove('armed');btn.textContent=btn.dataset.orig;fn();return}
+  btn.dataset.armed=1;btn.dataset.orig=btn.textContent;btn.textContent=label;btn.classList.add('armed');
+  setTimeout(()=>{if(btn.dataset.armed){delete btn.dataset.armed;btn.classList.remove('armed');btn.textContent=btn.dataset.orig}},3000);
+}
+function counts(events){const c={poop:0,pee:0,friend:0};events.forEach(e=>c[e.type]++);return c}
+const dogName = () => ($('#dogName').value.trim() || 'Mi perro');
+const saveWalk = () => walk && localStorage.setItem(LS_WALK, JSON.stringify(walk));
+const saveHist = () => localStorage.setItem(LS_HIST, JSON.stringify(hist));
+function show(name){for(const id of ['home','walk','summary'])$('#'+id).hidden=id!==name;window.scrollTo(0,0)}
+
+/* ---------- inicio ---------- */
+function renderHome(){
+  const now=new Date(), monday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));
+  const wk=hist.filter(r=>r.start>=monday.getTime());
+  $('#wkWalks').textContent=wk.length;
+  $('#wkKm').textContent=(wk.reduce((a,r)=>a+r.distance,0)/1000).toFixed(1);
+  $('#wkPoop').textContent=wk.reduce((a,r)=>a+r.counts.poop,0);
+  const ul=$('#histList');ul.innerHTML='';
+  if(!hist.length){ul.innerHTML='<li class="empty">Todavía no hay paseos. ¡A la calle! 🦮</li>';return}
+  hist.slice(0,20).forEach(r=>{
+    const li=document.createElement('li'),b=document.createElement('button');
+    b.innerHTML=`<div><div class="d">${cap(shortFmt.format(r.start))} · ${timeFmt.format(r.start)}</div>
+      <div class="s">${escapeHtml(r.dog)} · ${fmtDur(r.durationMs)} · ${fmtKm(r.distance)} km</div></div>
+      <div class="e">💩${r.counts.poop} 💧${r.counts.pee}</div>`;
+    b.onclick=()=>openSummary(r,false);
+    li.appendChild(b);ul.appendChild(li);
+  });
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('#dogName').addEventListener('input',e=>localStorage.setItem(LS_DOG,e.target.value));
+
+$('#startBtn').onclick=()=>{
+  const now=Date.now();
+  walk={id:now.toString(36),dog:dogName(),startedAt:now,activeMs:0,resumedAt:now,paused:false,points:[],distance:0,events:[],brk:true};
+  saveWalk();enterWalk();
+};
+
+/* ---------- paseo ---------- */
+function enterWalk(){
+  show('walk');$('#walkDog').textContent=walk.dog;
+  startGPS();if(!walk.paused)keepAwake();
+  clearInterval(tickId);tickId=setInterval(renderTimer,250);
+  renderWalk();drawLive();
+}
+const activeMs = w => w.activeMs + (w.paused ? 0 : Date.now()-w.resumedAt);
+function renderTimer(){
+  if(!walk)return;
+  const ms=activeMs(walk);
+  $('#timer').textContent=fmtDur(ms);
+  $('#pace').textContent=fmtPace(ms,walk.distance);
+}
+function renderWalk(){
+  const c=counts(walk.events);
+  for(const k in c)$('#c-'+k).textContent=c[k];
+  $('#dist').textContent=fmtKm(walk.distance);
+  $('#pausedTag').textContent=walk.paused?'EN PAUSA':'';
+  $('#pauseBtn').textContent=walk.paused?'Seguir':'Pausar';
+  const last=walk.events[walk.events.length-1];
+  $('#undoBtn').hidden=!last;
+  if(last)$('#undoBtn').textContent=`↩ Deshacer último ${TYPES[last.type]}`;
+  $('#wakeHint').textContent=wakeLock?'🔆 La pantalla queda prendida para que el GPS siga midiendo.'
+    :'Dejá la app abierta y la pantalla prendida: si se apaga, el celular deja de medir la distancia.';
+  renderTimer();
+}
+function startGPS(){
+  if(!geo){setGps('Sin GPS','bad');return}
+  if(watchId!=null)return;
+  watchId=geo.watchPosition(onPos,err=>{
+    setGps(err.code===1?'GPS sin permiso':'GPS sin señal','bad');
+    if(err.code===1)toast('Activá el permiso de ubicación para medir la distancia',4000);
+  },{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+}
+function stopGPS(){if(watchId!=null)geo.clearWatch(watchId);watchId=null}
+function setGps(txt,cls){const g=$('#gpsStatus');g.textContent=txt;g.className='gps '+cls}
+function onPos(p){
+  const {latitude:lat,longitude:lon,accuracy:acc}=p.coords, t=Date.now();
+  lastFix={lat,lon,acc,t};
+  setGps(acc<=20?'GPS bueno':acc<=40?'GPS regular':'GPS débil',acc<=20?'good':acc<=40?'ok':'bad');
+  if(!walk||walk.paused||acc>40)return;
+  const pts=walk.points,last=pts[pts.length-1];
+  const pt=[+lat.toFixed(6),+lon.toFixed(6),t];
+  if(!last||walk.brk){pts.push([...pt,1]);walk.brk=false;saveWalk();drawLive();return}
+  const d=hav(last[0],last[1],lat,lon),dt=(t-last[2])/1000;
+  if(d<Math.max(5,acc*0.6))return;        // ruido del GPS
+  if(dt>0&&d/dt>8)return;                  // salto imposible para un paseo
+  walk.distance+=d;pts.push([...pt,0]);
+  saveWalk();renderWalk();drawLive();
+}
+document.querySelectorAll('.counter').forEach(b=>b.addEventListener('click',()=>{
+  if(!walk)return;
+  const f=lastFix&&Date.now()-lastFix.t<30000?lastFix:null;
+  walk.events.push({type:b.dataset.type,t:Date.now(),lat:f?+f.lat.toFixed(6):null,lon:f?+f.lon.toFixed(6):null});
+  navigator.vibrate?.(35);
+  b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+  saveWalk();renderWalk();drawLive();
+}));
+$('#undoBtn').onclick=()=>{walk.events.pop();saveWalk();renderWalk();drawLive()};
+$('#pauseBtn').onclick=()=>{
+  if(walk.paused){walk.paused=false;walk.resumedAt=Date.now();walk.brk=true;keepAwake()}
+  else{walk.activeMs+=Date.now()-walk.resumedAt;walk.paused=true;releaseWake()}
+  saveWalk();renderWalk();
+};
+$('#finishBtn').onclick=e=>twoTap(e.currentTarget,'¿Seguro? Tocá otra vez',finishWalk);
+function thin(pts,max=600){if(pts.length<=max)return pts;const k=Math.ceil(pts.length/max);return pts.filter((p,i)=>i%k===0||p[3]||i===pts.length-1)}
+function finishWalk(){
+  const now=Date.now();
+  if(!walk.paused){walk.activeMs+=now-walk.resumedAt;walk.paused=true}
+  stopGPS();releaseWake();clearInterval(tickId);
+  const rec={id:walk.id,dog:walk.dog,start:walk.startedAt,end:now,durationMs:walk.activeMs,distance:Math.round(walk.distance),
+    counts:counts(walk.events),route:thin(walk.points).map(p=>[p[0],p[1],p[3]]),
+    events:walk.events.filter(e=>e.lat!=null).map(e=>[e.type,e.lat,e.lon]),mood:null};
+  hist.unshift(rec);hist=hist.slice(0,100);saveHist();
+  walk=null;localStorage.removeItem(LS_WALK);
+  openSummary(rec,true);
+}
+
+/* pantalla encendida */
+async function keepAwake(){
+  try{if('wakeLock' in navigator&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release',()=>{wakeLock=null;if(walk)renderWalk()})}}catch(e){}
+  if(walk)renderWalk();
+}
+function releaseWake(){wakeLock?.release();wakeLock=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&walk&&!walk.paused)keepAwake()});
+
+/* ---------- dibujo del recorrido ---------- */
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function drawRoute(x,route,events,bx,by,bw,bh,o){
+  if(route.length<2)return false;
+  const all=[...route.map(p=>[p[0],p[1]]),...events.map(e=>[e[1],e[2]])];
+  const mLat=all.reduce((a,p)=>a+p[0],0)/all.length,k=Math.cos(mLat*Math.PI/180);
+  const xs=all.map(p=>p[1]*k),ys=all.map(p=>-p[0]);
+  let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const MIN=0.0004;
+  if(x1-x0<MIN){const c=(x0+x1)/2;x0=c-MIN/2;x1=c+MIN/2}
+  if(y1-y0<MIN){const c=(y0+y1)/2;y0=c-MIN/2;y1=c+MIN/2}
+  const pd=o.pad,s=Math.min((bw-2*pd)/(x1-x0),(bh-2*pd)/(y1-y0));
+  const ox=bx+(bw-(x1-x0)*s)/2-x0*s,oy=by+(bh-(y1-y0)*s)/2-y0*s;
+  const P=(lat,lon)=>[lon*k*s+ox,-lat*s+oy];
+  x.save();x.lineJoin='round';x.lineCap='round';x.strokeStyle=o.line;x.lineWidth=o.lw;
+  x.beginPath();route.forEach((p,i)=>{const [px,py]=P(p[0],p[1]);(i===0||p[2]===1)?x.moveTo(px,py):x.lineTo(px,py)});x.stroke();
+  const dot=(p,col)=>{const [px,py]=P(p[0],p[1]);x.beginPath();x.arc(px,py,o.lw*1.6,0,7);x.fillStyle=col;x.fill();x.lineWidth=o.lw*.7;x.strokeStyle=o.dotRing;x.stroke()};
+  dot(route[0],'#2BA84A');dot(route[route.length-1],C.accent);
+  x.textAlign='center';x.textBaseline='middle';x.font=`${o.em}px serif`;
+  events.forEach(e=>{const [px,py]=P(e[1],e[2]);x.beginPath();x.arc(px,py,o.em*.72,0,7);x.fillStyle=o.dotRing;x.fill();x.fillText(TYPES[e[0]],px,py+o.em*.06)});
+  x.restore();return true;
+}
+function drawLive(){
+  const c=$('#liveMap'),x=c.getContext('2d'),W=c.width,H=c.height;
+  x.clearRect(0,0,W,H);x.fillStyle=C.green;x.fillRect(0,0,W,H);
+  const ev=walk.events.filter(e=>e.lat!=null).map(e=>[e.type,e.lat,e.lon]);
+  const route=walk.points.map(p=>[p[0],p[1],p[3]]);
+  if(!drawRoute(x,route,ev,0,0,W,H,{pad:44,line:C.bg,lw:9,dotRing:C.bg,em:34})){
+    x.fillStyle='rgba(246,239,227,.6)';x.font=`600 30px ${getComputedStyle(document.body).fontFamily}`;
+    x.textAlign='center';x.textBaseline='middle';
+    x.fillText(walk.paused?'En pausa':'El recorrido aparece acá al caminar 🐾',W/2,H/2);
+  }
+}
+
+/* ---------- placa de stats ---------- */
+function verdict(r){
+  const p=r.counts.poop,e=r.counts.pee,f=r.counts.friend,km=r.distance/1000,min=r.durationMs/60000;
+  if(p>=3)return 'Récord de producción 💩💩💩';
+  if(km>=4)return 'Maratonista de la cuadra 🏅';
+  if(e>=8)return 'Marcó todo el barrio 🗺️';
+  if(f>=3)return 'El más sociable del parque 🐶';
+  if(p===0&&e===0)return 'Paseo de puro chusmeo 👀';
+  if(p===0)return 'Misión caca: pendiente 🫠';
+  if(min<10)return 'Rapidito y al grano ⚡';
+  return 'Misión cumplida ✅';
+}
+async function drawCard(){
+  const c=$('#card'),x=c.getContext('2d'),r=cur,W=1080,H=1350,P=72;
+  try{await Promise.all(['800 100px','700 30px','500 30px'].map(f=>document.fonts.load(`${f} "Bricolage Grotesque"`)))}catch(e){}
+  const F=(w,s)=>`${w} ${s}px "Bricolage Grotesque", system-ui, sans-serif`;
+  const sp=v=>{if('letterSpacing' in x)x.letterSpacing=v};
+  x.textAlign='left';x.textBaseline='alphabetic';
+  x.fillStyle=C.bg;x.fillRect(0,0,W,H);
+  x.save();x.globalAlpha=.08;x.font='230px serif';x.translate(925,120);x.rotate(.35);x.textAlign='center';x.fillText('🐾',0,80);x.restore();
+
+  // encabezado
+  x.fillStyle=C.accent;x.font=F(700,30);sp('5px');x.fillText('REPORTE DE PASEO',P,112);sp('0px');
+  let fs=112;x.font=F(800,fs);while(x.measureText(r.dog).width>W-2*P-60&&fs>52){fs-=4;x.font=F(800,fs)}
+  x.fillStyle=C.ink;x.fillText(r.dog,P,226);
+  x.fillStyle=C.muted;x.font=F(500,34);
+  x.fillText(`${cap(dayFmt.format(r.start))} · ${timeFmt.format(r.start)} – ${timeFmt.format(r.end)}`,P,282);
+
+  // foto / recorrido
+  const mx=P,my=318,mw=W-2*P,mh=470,ev=r.events||[];
+  x.save();rr(x,mx,my,mw,mh,36);x.clip();
+  if(photo){
+    const s=Math.max(mw/photo.naturalWidth,mh/photo.naturalHeight),iw=photo.naturalWidth*s,ih=photo.naturalHeight*s;
+    x.drawImage(photo,mx+(mw-iw)/2,my+(mh-ih)/2,iw,ih);
+    if(r.route.length>1){
+      const s2=250,ix=mx+mw-s2-22,iy=my+mh-s2-22;
+      x.save();x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=20;rr(x,ix,iy,s2,s2,26);x.fillStyle='rgba(246,239,227,.94)';x.fill();x.restore();
+      drawRoute(x,r.route,ev,ix,iy,s2,s2,{pad:30,line:C.green,lw:6,dotRing:C.bg,em:22});
+    }
+  }else{
+    x.fillStyle=C.green;x.fillRect(mx,my,mw,mh);
+    if(!drawRoute(x,r.route,ev,mx,my,mw,mh,{pad:60,line:C.bg,lw:11,dotRing:C.bg,em:40})){
+      x.textAlign='center';x.textBaseline='middle';x.font='150px serif';x.fillText('🐕',W/2,my+mh/2-30);
+      x.fillStyle='rgba(246,239,227,.7)';x.font=F(700,34);x.fillText('Sin recorrido GPS',W/2,my+mh/2+90);
+      x.textAlign='left';x.textBaseline='alphabetic';
+    }
+  }
+  x.restore();
+  if(r.mood&&MOODS[r.mood]){
+    const t=`${MOODS[r.mood][0]} ${MOODS[r.mood][1]}`;x.font=F(800,32);const tw=x.measureText(t).width;
+    rr(x,mx+22,my+22,tw+44,64,32);x.fillStyle=C.bg;x.fill();x.fillStyle=C.ink;x.fillText(t,mx+44,my+66);
+  }
+
+  // stats
+  const tg=20,tw=(mw-2*tg)/3,th=190,ty=my+mh+28;
+  const tile=(i,row,o)=>{
+    const tx=mx+i*(tw+tg),y=ty+row*(th+tg);
+    rr(x,tx,y,tw,th,30);x.fillStyle=o.bg;x.fill();
+    if(o.stroke){x.lineWidth=2;x.strokeStyle=C.line;x.stroke()}
+    x.fillStyle=o.sub;x.font=F(700,25);sp('3px');x.fillText(o.label,tx+28,y+52);sp('0px');
+    let vs=78;const fit=()=>{x.font=F(800,vs);const a=x.measureText(o.value).width;x.font=F(700,vs*.42);return a+(o.unit?8+x.measureText(o.unit).width:0)};
+    while(fit()>tw-50&&vs>40)vs-=4;
+    x.fillStyle=o.fg;x.font=F(800,vs);x.fillText(o.value,tx+28,y+th-36);
+    if(o.unit){const vw=x.measureText(o.value).width;x.font=F(700,vs*.42);x.fillStyle=o.sub;x.fillText(o.unit,tx+28+vw+8,y+th-36)}
+  };
+  const light={bg:C.card,fg:C.ink,sub:C.muted,stroke:true},pace=fmtPace(r.durationMs,r.distance);
+  tile(0,0,{...light,label:'⏱ TIEMPO',value:fmtDur(r.durationMs)});
+  tile(1,0,{...light,label:'📍 DISTANCIA',value:fmtKm(r.distance),unit:'km'});
+  tile(2,0,{...light,label:'⚡ RITMO',value:pace,unit:pace==='—'?'':'/km'});
+  tile(0,1,{bg:C.poop,fg:C.bg,sub:'rgba(246,239,227,.75)',label:'💩 CACAS',value:String(r.counts.poop)});
+  tile(1,1,{bg:C.pee,fg:C.ink,sub:'rgba(31,26,20,.6)',label:'💧 PIS',value:String(r.counts.pee)});
+  tile(2,1,{bg:C.friend,fg:'#fff',sub:'rgba(255,255,255,.75)',label:'🐶 AMIGOS',value:String(r.counts.friend)});
+
+  // pie
+  const fy=H-58;
+  x.fillStyle=C.ink;x.font=F(800,38);x.fillText(verdict(r),P,fy);
+  x.fillStyle=C.muted;x.font=F(700,26);x.textAlign='right';x.fillText('🐾 PaseoStats',W-P,fy);x.textAlign='left';
+}
+
+/* ---------- resumen ---------- */
+function openSummary(rec,fresh){
+  cur=rec;photo=null;$('#removePhoto').hidden=true;
+  $('#sumTitle').textContent=fresh?'¡Paseo terminado! 🎉':`Paseo del ${shortFmt.format(rec.start)}`;
+  renderMoods();show('summary');drawCard();
+}
+function renderMoods(){
+  const box=$('#moods');box.innerHTML='';
+  for(const k in MOODS){const b=document.createElement('button');b.className='chip'+(cur.mood===k?' on':'');
+    b.textContent=MOODS[k].join(' ');b.onclick=()=>{cur.mood=cur.mood===k?null:k;saveHist();renderMoods();drawCard()};box.appendChild(b)}
+}
+$('#photoInput').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const url=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{photo=img;$('#removePhoto').hidden=false;drawCard()};
+  img.onerror=()=>toast('No pude abrir esa foto');img.src=url;
+});
+$('#removePhoto').onclick=()=>{photo=null;$('#removePhoto').hidden=true;drawCard()};
+const cardBlob=()=>new Promise(res=>$('#card').toBlob(res,'image/jpeg',.92));
+const fileName=()=>`paseo-${cur.dog.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-${new Date(cur.start).toISOString().slice(0,10)}.jpg`;
+function shareText(r){return `🐾 Paseo de ${r.dog}\n⏱ ${fmtDur(r.durationMs)} · 📍 ${fmtKm(r.distance)} km\n💩 ${r.counts.poop} · 💧 ${r.counts.pee} · 🐶 ${r.counts.friend}`}
+function download(blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$('#shareBtn').onclick=async()=>{
+  const blob=await cardBlob(),file=new File([blob],fileName(),{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],text:shareText(cur)})}catch(e){if(e.name!=='AbortError'){download(blob);toast('Guardé la imagen: adjuntala en WhatsApp 📎')}}
+  }else{download(blob);toast('Guardé la imagen: adjuntala en WhatsApp 📎',3500)}
+};
+$('#saveBtn').onclick=async()=>{download(await cardBlob());toast('Imagen guardada ✅')};
+$('#doneBtn').onclick=()=>{renderHome();show('home')};
+$('#deleteBtn').onclick=e=>twoTap(e.currentTarget,'¿Seguro? Tocá otra vez para borrar',()=>{
+  hist=hist.filter(r=>r.id!==cur.id);saveHist();renderHome();show('home');toast('Paseo eliminado');
+});
+
+/* ---------- GPS simulado (?demo) para probar en la compu ---------- */
+function fakeGeo(){
+  let lat=-34.6037,lon=-58.3816,h=Math.random()*6.28,n=0;const ids={};
+  return{watchPosition(ok){const id=++n;ids[id]=setInterval(()=>{h+=(Math.random()-.5)*.7;const d=4+Math.random()*3;
+    lat+=d*Math.cos(h)/111320;lon+=d*Math.sin(h)/(111320*Math.cos(lat*Math.PI/180));
+    ok({coords:{latitude:lat,longitude:lon,accuracy:8},timestamp:Date.now()})},1000);return id},
+    clearWatch(id){clearInterval(ids[id])}};
+}
+
+/* ---------- arranque ---------- */
+try{hist=JSON.parse(localStorage.getItem(LS_HIST)||'[]')}catch(e){hist=[]}
+$('#dogName').value=localStorage.getItem(LS_DOG)||'';
+try{walk=JSON.parse(localStorage.getItem(LS_WALK)||'null')}catch(e){walk=null}
+if(walk)enterWalk();else{renderHome();show('home')}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "PaseoStats",
+  "short_name": "Paseo",
+  "description": "Cronómetro, distancia, cacas y pis del paseo con tu perro.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6EFE3",
+  "theme_color": "#F6EFE3",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
